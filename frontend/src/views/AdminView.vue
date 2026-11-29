@@ -268,14 +268,15 @@
     <template v-else>
       <div class="bg-white border border-slate-200 rounded-2xl p-4">
         <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Find a question</label>
-        <div class="flex gap-3">
+        <div class="relative">
           <input v-model="questionSearch" @keyup.enter="searchQuestions" type="text"
             placeholder="Paste a phrase from the question (at least 3 characters)…"
-            class="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-aviation-500" />
-          <button @click="searchQuestions" :disabled="questionSearching || questionSearch.trim().length < 3"
-            class="bg-aviation-500 hover:bg-aviation-600 disabled:opacity-40 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
-            {{ questionSearching ? 'Searching…' : 'Search' }}
-          </button>
+            class="w-full bg-white border border-slate-300 rounded-xl pl-4 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-aviation-500" />
+          <svg v-if="questionSearching" class="animate-spin absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-aviation-400"
+            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
         </div>
       </div>
 
@@ -396,17 +397,23 @@
             </div>
 
             <div v-if="csvPreview.preview.length" class="mb-3">
-              <p class="text-xs text-slate-400 uppercase tracking-wide mb-1">Preview</p>
-              <ul class="text-xs text-slate-600 max-h-40 overflow-y-auto space-y-1">
-                <li v-for="p in csvPreview.preview.slice(0, 20)" :key="p.row">
+              <div class="flex items-center justify-between mb-1">
+                <p class="text-xs text-slate-400 uppercase tracking-wide">Preview ({{ csvPreview.preview.length }} rows)</p>
+                <div v-if="previewTotalPages > 1" class="flex items-center gap-2 text-xs text-slate-500">
+                  <button @click="previewPage = Math.max(1, previewPage - 1)" :disabled="previewPage === 1"
+                    class="disabled:opacity-30 hover:text-aviation-600">‹ Prev</button>
+                  <span>Page {{ previewPage }} / {{ previewTotalPages }}</span>
+                  <button @click="previewPage = Math.min(previewTotalPages, previewPage + 1)" :disabled="previewPage === previewTotalPages"
+                    class="disabled:opacity-30 hover:text-aviation-600">Next ›</button>
+                </div>
+              </div>
+              <ul class="text-xs text-slate-600 max-h-56 overflow-y-auto space-y-1">
+                <li v-for="p in pagedPreview" :key="p.row">
                   <span class="font-medium" :class="p.action === 'create' ? 'text-green-700' : 'text-aviation-700'">
                     {{ p.action === 'create' ? 'New' : 'Update' }}
                   </span> — {{ p.text }}
                 </li>
               </ul>
-              <p v-if="csvPreview.preview.length > 20" class="text-xs text-slate-400 mt-1">
-                …and {{ csvPreview.preview.length - 20 }} more.
-              </p>
             </div>
 
             <p v-if="!csvPreview.created && !csvPreview.updated" class="text-sm text-red-600 mb-3">
@@ -1050,6 +1057,20 @@ async function searchQuestions() {
   }
 }
 
+let questionSearchDebounce: ReturnType<typeof setTimeout> | null = null
+watch(questionSearch, (value) => {
+  if (questionSearchDebounce) clearTimeout(questionSearchDebounce)
+  const trimmed = value.trim()
+  if (trimmed.length === 0) {
+    questionResults.value = []
+    questionSearched.value = false
+    editingQuestionId.value = null
+    return
+  }
+  if (trimmed.length < 3) return
+  questionSearchDebounce = setTimeout(searchQuestions, 350)
+})
+
 const editingQuestionId = ref<string | null>(null)
 const questionEditForm = reactive<{ text: string; options: { text: string; correct: boolean }[]; explanation: string }>({
   text: '', options: [], explanation: '',
@@ -1108,6 +1129,14 @@ const csvConfirming = ref(false)
 const csvImportResult = ref<ImportResult | null>(null)
 const csvFileInput = ref<HTMLInputElement | null>(null)
 
+const PREVIEW_PAGE_SIZE = 20
+const previewPage = ref(1)
+const previewTotalPages = computed(() => Math.max(1, Math.ceil((csvPreview.value?.preview.length ?? 0) / PREVIEW_PAGE_SIZE)))
+const pagedPreview = computed(() => {
+  const start = (previewPage.value - 1) * PREVIEW_PAGE_SIZE
+  return csvPreview.value?.preview.slice(start, start + PREVIEW_PAGE_SIZE) ?? []
+})
+
 async function downloadQuestionsCsv() {
   csvDownloading.value = true
   error.value = ''
@@ -1147,6 +1176,7 @@ async function uploadQuestionsCsv(e: Event) {
     formData.append('file', file)
     const res = await api.post('/api/v1/content/admin/questions/import?dry_run=true', formData)
     csvPreview.value = res.data
+    previewPage.value = 1
   } catch (e2: unknown) {
     error.value = (e2 as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not read this file.'
     cancelImport()
