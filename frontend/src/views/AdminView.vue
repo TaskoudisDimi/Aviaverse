@@ -334,6 +334,70 @@
       <p v-else-if="questionSearched" class="text-center text-slate-400 text-sm py-6">No questions matched that text.</p>
 
       <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <h3 class="text-sm font-semibold text-slate-900 mb-3">Add a new question</h3>
+
+        <div class="grid sm:grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Module</label>
+            <div class="relative">
+              <select v-model="newQuestionModuleId" @change="loadNewQuestionSubjects"
+                class="appearance-none bg-none w-full bg-white border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-sm text-slate-900">
+                <option value="">Select a module…</option>
+                <option v-for="m in allModules" :key="m.code" :value="m.id">{{ m.code }} — {{ m.title }}</option>
+              </select>
+              <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"
+                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Subject</label>
+            <div class="relative">
+              <select v-model="newQuestionForm.subjectId" :disabled="!newQuestionSubjects.length"
+                class="appearance-none bg-none w-full bg-white border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-sm text-slate-900 disabled:opacity-50">
+                <option value="">{{ newQuestionModuleId ? 'Select a subject…' : 'Pick a module first' }}</option>
+                <option v-for="s in newQuestionSubjects" :key="s.id" :value="s.id">{{ s.code }} — {{ s.title }}</option>
+              </select>
+              <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"
+                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Question</label>
+        <textarea v-model="newQuestionForm.text" rows="2" placeholder="Write the question…"
+          class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 mb-3 focus:outline-none focus:ring-2 focus:ring-aviation-500"></textarea>
+
+        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Options (mark the correct one)</label>
+        <div class="space-y-2 mb-3">
+          <div v-for="(opt, i) in newQuestionForm.options" :key="i" class="flex items-center gap-2">
+            <input type="radio" name="new-question-correct" :checked="opt.correct"
+              @change="newQuestionForm.options.forEach((o, j) => o.correct = j === i)" class="w-4 h-4 flex-shrink-0" />
+            <input v-model="opt.text" type="text" :placeholder="`Option ${i + 1}`"
+              class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm text-slate-900" />
+            <button v-if="newQuestionForm.options.length > 2" @click="newQuestionForm.options.splice(i, 1)"
+              class="text-red-400 hover:text-red-600 text-xs flex-shrink-0">Remove</button>
+          </div>
+          <button v-if="newQuestionForm.options.length < 4" @click="newQuestionForm.options.push({ text: '', correct: false })"
+            class="text-aviation-600 hover:text-aviation-700 text-xs font-medium">+ Add option</button>
+        </div>
+
+        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Explanation (optional)</label>
+        <textarea v-model="newQuestionForm.explanation" rows="2" placeholder="Why is the correct answer correct?"
+          class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 mb-3 focus:outline-none focus:ring-2 focus:ring-aviation-500"></textarea>
+
+        <div class="flex justify-end">
+          <button @click="createQuestion" :disabled="newQuestionSaving || !canCreateQuestion"
+            class="bg-aviation-500 hover:bg-aviation-600 disabled:opacity-40 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors">
+            {{ newQuestionSaving ? 'Adding…' : 'Add question' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
         <h3 class="text-sm font-semibold text-slate-900 mb-1">Bulk upload / download</h3>
         <p class="text-xs text-slate-500 mb-3">
           Download a module's questions as a spreadsheet, edit it, then upload it again — rows with an id update
@@ -1102,6 +1166,60 @@ async function saveQuestion(q: AdminQuestion) {
     error.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not save question.'
   } finally {
     questionSaving.value = false
+  }
+}
+
+interface ModuleSubject {
+  id: number
+  code: string
+  title: string
+}
+
+const newQuestionModuleId = ref<number | ''>('')
+const newQuestionModuleLicenceTypes = ref<string[]>([])
+const newQuestionSubjects = ref<ModuleSubject[]>([])
+const newQuestionForm = reactive<{ subjectId: number | ''; text: string; options: { text: string; correct: boolean }[]; explanation: string }>({
+  subjectId: '', text: '', options: [{ text: '', correct: true }, { text: '', correct: false }], explanation: '',
+})
+const newQuestionSaving = ref(false)
+
+const canCreateQuestion = computed(() => {
+  const filledOptions = newQuestionForm.options.filter(o => o.text.trim())
+  return !!newQuestionForm.subjectId
+    && newQuestionForm.text.trim().length > 0
+    && filledOptions.length >= 2
+    && newQuestionForm.options.some(o => o.correct && o.text.trim())
+})
+
+async function loadNewQuestionSubjects() {
+  newQuestionSubjects.value = []
+  newQuestionForm.subjectId = ''
+  if (!newQuestionModuleId.value) return
+  const res = await api.get(`/api/v1/content/modules/${newQuestionModuleId.value}`)
+  newQuestionSubjects.value = res.data.subjects
+  newQuestionModuleLicenceTypes.value = res.data.licence_types
+}
+
+async function createQuestion() {
+  if (!canCreateQuestion.value) return
+  newQuestionSaving.value = true
+  error.value = ''
+  try {
+    const options = newQuestionForm.options.filter(o => o.text.trim())
+    await api.post(`/api/v1/content/admin/subjects/${newQuestionForm.subjectId}/questions`, {
+      text: newQuestionForm.text,
+      options,
+      explanation: newQuestionForm.explanation,
+      licence_types: newQuestionModuleLicenceTypes.value,
+    })
+    flashNotice('Question added.')
+    newQuestionForm.text = ''
+    newQuestionForm.options = [{ text: '', correct: true }, { text: '', correct: false }]
+    newQuestionForm.explanation = ''
+  } catch (e: unknown) {
+    error.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not add question.'
+  } finally {
+    newQuestionSaving.value = false
   }
 }
 
