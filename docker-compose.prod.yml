@@ -75,6 +75,9 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - PORT=8082
       - GIN_MODE=release
+      - UPLOADS_DIR=/app/uploads
+    volumes:
+      - uploads_data:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -162,3 +165,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  uploads_data:

@@ -91,7 +91,7 @@ watch(activeCategory, load)
 onMounted(load)
 
 function excerpt(content: string) {
-  const plain = content.replace(/[#*_`>[\]()!-]/g, ' ').replace(/\s+/g, ' ').trim()
+  const plain = content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
   return plain.length > 160 ? plain.slice(0, 160) + '…' : plain
 }
 

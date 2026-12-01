@@ -91,15 +91,19 @@
               <td class="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{{ formatDate(u.created_at) }}</td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
                 <template v-if="editingId === u.id">
-                  <button @click="save(u)" :disabled="saving" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs mr-3 disabled:opacity-50">
-                    {{ saving ? 'Saving…' : 'Save' }}
-                  </button>
-                  <button @click="editingId = null" class="text-slate-400 hover:text-slate-600 text-xs">Cancel</button>
+                  <div class="inline-flex gap-1.5">
+                    <AdminActionButton variant="primary" @click="save(u)" :disabled="saving">
+                      {{ saving ? 'Saving…' : 'Save' }}
+                    </AdminActionButton>
+                    <AdminActionButton variant="ghost" @click="editingId = null">Cancel</AdminActionButton>
+                  </div>
                 </template>
                 <template v-else>
-                  <button @click="startEdit(u)" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs mr-3">Edit</button>
-                  <button @click="openCustomAccess(u)" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs mr-3">Custom access</button>
-                  <button @click="confirmDelete(u)" class="text-red-500 hover:text-red-600 text-xs">Delete</button>
+                  <div class="inline-flex gap-1.5">
+                    <AdminActionButton variant="edit" @click="startEdit(u)">Edit</AdminActionButton>
+                    <AdminActionButton variant="ghost" @click="openCustomAccess(u)">Custom access</AdminActionButton>
+                    <AdminActionButton variant="delete" @click="confirmDelete(u)">Delete</AdminActionButton>
+                  </div>
                 </template>
               </td>
             </tr>
@@ -159,7 +163,7 @@
                   {{ formatAmount(t.amount_cents, t.currency) }}
                 </td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                  <button @click="txDeleteTarget = t" class="text-red-500 hover:text-red-600 text-xs font-medium">Delete</button>
+                  <AdminActionButton variant="delete" @click="txDeleteTarget = t">Delete</AdminActionButton>
                 </td>
               </tr>
             </tbody>
@@ -235,10 +239,12 @@
                   <td class="px-4 py-3 text-slate-700">{{ o.invited_count }}</td>
                   <td class="px-4 py-3 text-slate-700">{{ o.accepted_count }}</td>
                   <td class="px-4 py-3 text-right whitespace-nowrap">
-                    <button @click="saveOrgEdit(o)" :disabled="orgEditSaving" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs mr-3 disabled:opacity-50">
-                      {{ orgEditSaving ? 'Saving…' : 'Save' }}
-                    </button>
-                    <button @click="editingOrgId = null" class="text-slate-400 hover:text-slate-600 text-xs">Cancel</button>
+                    <div class="inline-flex gap-1.5">
+                      <AdminActionButton variant="primary" @click="saveOrgEdit(o)" :disabled="orgEditSaving">
+                        {{ orgEditSaving ? 'Saving…' : 'Save' }}
+                      </AdminActionButton>
+                      <AdminActionButton variant="ghost" @click="editingOrgId = null">Cancel</AdminActionButton>
+                    </div>
                   </td>
                 </template>
                 <template v-else>
@@ -251,9 +257,11 @@
                   <td class="px-4 py-3 text-slate-700">{{ o.invited_count }}</td>
                   <td class="px-4 py-3 text-slate-700">{{ o.accepted_count }}</td>
                   <td class="px-4 py-3 text-right whitespace-nowrap">
-                    <button @click="openOrg(o)" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs mr-3">Manage invites</button>
-                    <button @click="startEditOrg(o)" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs mr-3">Edit</button>
-                    <button @click="orgDeleteTarget = o" class="text-red-500 hover:text-red-600 text-xs">Delete</button>
+                    <div class="inline-flex gap-1.5">
+                      <AdminActionButton variant="ghost" @click="openOrg(o)">Manage invites</AdminActionButton>
+                      <AdminActionButton variant="edit" @click="startEditOrg(o)">Edit</AdminActionButton>
+                      <AdminActionButton variant="delete" @click="orgDeleteTarget = o">Delete</AdminActionButton>
+                    </div>
                   </td>
                 </template>
               </tr>
@@ -327,7 +335,7 @@
               {{ q.explanation }}
             </p>
             <p v-else class="text-xs text-slate-400 italic mb-2">No explanation written yet.</p>
-            <button @click="startEditQuestion(q)" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs">Edit</button>
+            <AdminActionButton variant="edit" @click="startEditQuestion(q)">Edit</AdminActionButton>
           </template>
         </div>
       </div>
@@ -455,9 +463,10 @@
           </svg>
         </div>
 
-        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Content (Markdown)</label>
-        <textarea v-model="postForm.content" rows="8" placeholder="Write the article… supports Markdown (## headings, **bold**, lists, links)."
-          class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 mb-3 font-mono focus:outline-none focus:ring-2 focus:ring-aviation-500"></textarea>
+        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Content</label>
+        <div class="mb-3">
+          <RichTextEditor v-model="postForm.content" />
+        </div>
 
         <label class="flex items-center gap-2 text-sm text-slate-700 mb-3">
           <input type="checkbox" v-model="postForm.published" class="w-4 h-4" />
@@ -489,9 +498,9 @@
             <span class="text-xs text-slate-400 whitespace-nowrap">{{ new Date(p.created_at).toLocaleDateString('en-GB') }}</span>
           </div>
           <p class="text-sm font-medium text-slate-900 mb-2">{{ p.title }}</p>
-          <div class="flex gap-3">
-            <button @click="startEditPost(p)" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs">Edit</button>
-            <button @click="postDeleteTarget = p" class="text-red-500 hover:text-red-600 text-xs">Delete</button>
+          <div class="flex gap-1.5">
+            <AdminActionButton variant="edit" @click="startEditPost(p)">Edit</AdminActionButton>
+            <AdminActionButton variant="delete" @click="postDeleteTarget = p">Delete</AdminActionButton>
           </div>
         </div>
         <p v-if="!postsLoading && !knowledgePosts.length" class="text-center text-slate-400 text-sm py-10">No articles yet — add one above.</p>
@@ -754,6 +763,8 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { api } from '@/lib/api'
 import Spinner from '@/components/Spinner.vue'
+import RichTextEditor from '@/components/RichTextEditor.vue'
+import AdminActionButton from '@/components/AdminActionButton.vue'
 
 interface AdminUser {
   id: string

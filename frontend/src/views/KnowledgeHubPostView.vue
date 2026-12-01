@@ -20,7 +20,7 @@
       <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
         <div class="prose prose-slate max-w-none prose-headings:font-semibold prose-h2:text-lg prose-h3:text-base
                prose-a:text-aviation-600 prose-img:rounded-xl"
-          v-html="renderedContent" />
+          v-html="post.content" />
       </div>
     </div>
 
@@ -29,9 +29,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { marked } from 'marked'
 import { api } from '@/lib/api'
 import Spinner from '@/components/Spinner.vue'
 
@@ -69,8 +68,6 @@ async function load() {
   }
 }
 onMounted(load)
-
-const renderedContent = computed(() => post.value ? marked.parse(post.value.content) as string : '')
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })
