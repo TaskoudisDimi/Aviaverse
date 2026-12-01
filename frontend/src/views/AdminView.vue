@@ -13,7 +13,7 @@
     </div>
 
     <div class="flex gap-1 border-b border-white/15">
-      <button v-for="t in ['users', 'transactions', 'organisations', 'questions']" :key="t" @click="tab = t as typeof tab"
+      <button v-for="t in ['users', 'transactions', 'organisations', 'questions', 'knowledge']" :key="t" @click="tab = t as typeof tab"
         class="px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors capitalize"
         :class="tab === t ? 'border-aviation-400 text-aviation-300' : 'border-transparent text-slate-300 hover:text-white'">
         {{ t }}
@@ -265,7 +265,7 @@
     </template>
 
     <!-- Questions tab -->
-    <template v-else>
+    <template v-else-if="tab === 'questions'">
       <div class="bg-white border border-slate-200 rounded-2xl p-4">
         <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Find a question</label>
         <div class="relative">
@@ -434,6 +434,89 @@
         </div>
       </div>
     </template>
+
+    <!-- Knowledge Hub tab -->
+    <template v-else>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <h3 class="text-sm font-semibold text-slate-900 mb-3">{{ editingPostId ? 'Edit article' : 'Add a new article' }}</h3>
+
+        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Title</label>
+        <input v-model="postForm.title" type="text" placeholder="Article title…"
+          class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 mb-3 focus:outline-none focus:ring-2 focus:ring-aviation-500" />
+
+        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Category</label>
+        <div class="relative mb-3 w-full sm:w-72">
+          <select v-model="postForm.category" class="appearance-none bg-none w-full bg-white border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-sm text-slate-900">
+            <option v-for="c in knowledgeCategories" :key="c.code" :value="c.code">{{ c.label }}</option>
+          </select>
+          <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"
+            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+
+        <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Content (Markdown)</label>
+        <textarea v-model="postForm.content" rows="8" placeholder="Write the article… supports Markdown (## headings, **bold**, lists, links)."
+          class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 mb-3 font-mono focus:outline-none focus:ring-2 focus:ring-aviation-500"></textarea>
+
+        <label class="flex items-center gap-2 text-sm text-slate-700 mb-3">
+          <input type="checkbox" v-model="postForm.published" class="w-4 h-4" />
+          Published (visible to everyone immediately)
+        </label>
+
+        <div class="flex justify-end gap-3">
+          <button v-if="editingPostId" @click="cancelEditPost" class="text-sm font-medium text-slate-500 hover:text-slate-700 px-4 py-2 rounded-xl">Cancel</button>
+          <button @click="savePost" :disabled="postSaving || !postForm.title.trim() || !postForm.content.trim()"
+            class="bg-aviation-500 hover:bg-aviation-600 disabled:opacity-40 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors">
+            {{ postSaving ? 'Saving…' : editingPostId ? 'Save changes' : 'Add article' }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="postsLoading" class="flex justify-center py-12"><Spinner /></div>
+
+      <div v-else class="space-y-3">
+        <div v-for="p in knowledgePosts" :key="p.id" class="bg-white border border-slate-200 rounded-2xl p-4">
+          <div class="flex items-start justify-between gap-3 mb-1">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-aviation-50 text-aviation-700 border border-aviation-200 mr-2">
+                {{ knowledgeCategories.find(c => c.code === p.category)?.label ?? p.category }}
+              </span>
+              <span v-if="!p.published" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                Draft
+              </span>
+            </div>
+            <span class="text-xs text-slate-400 whitespace-nowrap">{{ new Date(p.created_at).toLocaleDateString('en-GB') }}</span>
+          </div>
+          <p class="text-sm font-medium text-slate-900 mb-2">{{ p.title }}</p>
+          <div class="flex gap-3">
+            <button @click="startEditPost(p)" class="text-aviation-600 hover:text-aviation-700 font-medium text-xs">Edit</button>
+            <button @click="postDeleteTarget = p" class="text-red-500 hover:text-red-600 text-xs">Delete</button>
+          </div>
+        </div>
+        <p v-if="!postsLoading && !knowledgePosts.length" class="text-center text-slate-400 text-sm py-10">No articles yet — add one above.</p>
+      </div>
+    </template>
+
+    <!-- Delete article confirmation modal -->
+    <Transition name="fade">
+      <div v-if="postDeleteTarget" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/40" @click="postDeleteTarget = null" />
+        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+          <h3 class="text-base font-semibold text-slate-900 mb-2">Delete this article?</h3>
+          <p class="text-sm text-slate-500 mb-6">
+            <span class="font-medium text-slate-700">{{ postDeleteTarget.title }}</span> will be permanently removed.
+          </p>
+          <div class="flex justify-end gap-3">
+            <button @click="postDeleteTarget = null" class="text-sm font-medium text-slate-500 hover:text-slate-700 px-4 py-2 rounded-xl">Cancel</button>
+            <button @click="performDeletePost" :disabled="postDeleting"
+              class="text-sm font-medium bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white px-4 py-2 rounded-xl transition-colors">
+              {{ postDeleting ? 'Deleting…' : 'Delete article' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
 
     <!-- CSV import preview / confirm modal -->
     <Transition name="fade">
@@ -724,7 +807,7 @@ interface OrgInvite {
   trial_expires_at: string | null
 }
 
-const tab = ref<'users' | 'transactions' | 'organisations'>('users')
+const tab = ref<'users' | 'transactions' | 'organisations' | 'questions' | 'knowledge'>('users')
 
 const users = ref<AdminUser[]>([])
 const allPlans = ref<PlanListItem[]>([])
@@ -908,6 +991,7 @@ async function loadTransactions() {
 watch(tab, (t) => {
   if (t === 'transactions' && !transactions.value.length) loadTransactions()
   if (t === 'organisations' && !organisations.value.length) loadOrganisations()
+  if (t === 'knowledge' && !knowledgePosts.value.length) loadPosts()
 })
 watch([txFrom, txTo], () => { if (tab.value === 'transactions') loadTransactions() })
 
@@ -1324,6 +1408,95 @@ async function confirmImport() {
     error.value = (e2 as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Import failed.'
   } finally {
     csvConfirming.value = false
+  }
+}
+
+// Knowledge Hub tab — public articles, organized into 4 fixed categories.
+interface KnowledgePost {
+  id: number
+  title: string
+  category: string
+  content: string
+  published: boolean
+  created_at: string
+}
+
+const knowledgeCategories = [
+  { code: 'engineering_fundamentals', label: 'Engineering Fundamentals' },
+  { code: 'aircraft_systems', label: 'Aircraft Systems Explained' },
+  { code: 'maintenance_insights', label: 'Maintenance Insights' },
+  { code: 'technical_articles', label: 'Technical Articles' },
+]
+
+const knowledgePosts = ref<KnowledgePost[]>([])
+const postsLoading = ref(false)
+const editingPostId = ref<number | null>(null)
+const postForm = reactive({ title: '', category: knowledgeCategories[0].code, content: '', published: true })
+const postSaving = ref(false)
+
+async function loadPosts() {
+  postsLoading.value = true
+  try {
+    const res = await api.get('/api/v1/content/admin/knowledge-hub')
+    knowledgePosts.value = res.data
+  } finally {
+    postsLoading.value = false
+  }
+}
+
+function startEditPost(p: KnowledgePost) {
+  editingPostId.value = p.id
+  postForm.title = p.title
+  postForm.category = p.category
+  postForm.content = p.content
+  postForm.published = p.published
+  error.value = ''
+}
+
+function cancelEditPost() {
+  editingPostId.value = null
+  postForm.title = ''
+  postForm.category = knowledgeCategories[0].code
+  postForm.content = ''
+  postForm.published = true
+}
+
+async function savePost() {
+  postSaving.value = true
+  error.value = ''
+  try {
+    const body = { title: postForm.title, category: postForm.category, content: postForm.content, published: postForm.published }
+    if (editingPostId.value) {
+      await api.patch(`/api/v1/content/admin/knowledge-hub/${editingPostId.value}`, body)
+      flashNotice('Article updated.')
+    } else {
+      await api.post('/api/v1/content/admin/knowledge-hub', body)
+      flashNotice('Article added.')
+    }
+    cancelEditPost()
+    await loadPosts()
+  } catch (e: unknown) {
+    error.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not save article.'
+  } finally {
+    postSaving.value = false
+  }
+}
+
+const postDeleteTarget = ref<KnowledgePost | null>(null)
+const postDeleting = ref(false)
+
+async function performDeletePost() {
+  if (!postDeleteTarget.value) return
+  postDeleting.value = true
+  try {
+    await api.delete(`/api/v1/content/admin/knowledge-hub/${postDeleteTarget.value.id}`)
+    flashNotice(`Deleted "${postDeleteTarget.value.title}".`)
+    postDeleteTarget.value = null
+    await loadPosts()
+  } catch (e: unknown) {
+    error.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not delete article.'
+  } finally {
+    postDeleting.value = false
   }
 }
 </script>

@@ -268,10 +268,12 @@ const ShieldIcon = icon('M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 
 const TagIcon = icon('M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z M6 6h.008v.008H6V6Z')
 const InfoIcon = icon('M11.25 11.25l.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z')
 const LibraryIcon = icon('M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z')
+const BulbIcon = icon('M12 18v-5.25m0 0a6.01 6.01 0 0 0 1.5-.189m-1.5.189a6.01 6.01 0 0 1-1.5-.189m3.75 7.478a12.06 12.06 0 0 1-4.5 0m3.75 2.383a14.406 14.406 0 0 1-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 1 0-7.517 0c.85.493 1.509 1.333 1.509 2.316V18')
 
 const navItems = [
   { to: '/',         name: 'dashboard',  label: 'Dashboard',        icon: HomeIcon },
   { to: '/modules',  name: 'modules',    label: 'Study Modules',    icon: BookIcon },
+  { to: '/knowledge-hub', name: 'knowledge-hub', label: 'Knowledge Hub', icon: BulbIcon },
   { to: '/ai',       name: 'ai',         label: 'AI Instructor',    icon: SparklesIcon },
   { to: '/exam',     name: 'exam-setup', label: 'Exam Simulator',   icon: ClipboardIcon },
   { to: '/sessions', name: 'sessions',   label: 'Online Sessions',  icon: CalendarIcon },

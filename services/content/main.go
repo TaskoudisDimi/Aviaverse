@@ -35,6 +35,8 @@ func main() {
 		public.GET("/modules/:id", h.GetModule)
 		public.GET("/exam-formats", h.ListExamFormats)
 		public.GET("/reviews", h.ListReviews)
+		public.GET("/knowledge-hub", h.ListKnowledgeHubPosts)
+		public.GET("/knowledge-hub/:id", h.GetKnowledgeHubPost)
 	}
 
 	// Full lesson content is gated — this is the paid material itself.
@@ -56,6 +58,10 @@ func main() {
 		admin.POST("/subjects/:id/questions", h.AdminCreateQuestion)
 		admin.PATCH("/questions/:id", h.AdminUpdateQuestion)
 		admin.DELETE("/questions/:id", h.AdminDeleteQuestion)
+		admin.GET("/knowledge-hub", h.AdminListKnowledgeHubPosts)
+		admin.POST("/knowledge-hub", h.AdminCreateKnowledgeHubPost)
+		admin.PATCH("/knowledge-hub/:id", h.AdminUpdateKnowledgeHubPost)
+		admin.DELETE("/knowledge-hub/:id", h.AdminDeleteKnowledgeHubPost)
 	}
 
 	port := os.Getenv("PORT")
