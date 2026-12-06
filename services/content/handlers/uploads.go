@@ -22,6 +22,17 @@ func uploadsDir() string {
 	return "uploads"
 }
 
+// publicBaseURL returns this service's public-facing origin, used to build
+// absolute URLs for uploaded images. Must be absolute (not path-relative):
+// the mobile app's WebView runs on its own capacitor:// origin, so a
+// relative "/api/..." URL stored in article HTML would fail to resolve there.
+func publicBaseURL() string {
+	if b := os.Getenv("APP_BASE_URL"); b != "" {
+		return strings.TrimSuffix(b, "/")
+	}
+	return "https://vjet-academy.academy"
+}
+
 var allowedImageExt = map[string]bool{
 	".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true,
 }
@@ -70,7 +81,7 @@ func (h *Handler) AdminUploadImage(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"url": "/api/v1/content/uploads/" + filename})
+	c.JSON(http.StatusOK, gin.H{"url": publicBaseURL() + "/api/v1/content/uploads/" + filename})
 }
 
 // ServeUpload serves a previously uploaded image. Filenames are always our

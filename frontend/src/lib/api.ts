@@ -1,7 +1,8 @@
 import axios, { type InternalAxiosRequestConfig, type AxiosResponse, type AxiosError } from 'axios'
+import { Capacitor } from '@capacitor/core'
 
 export const api = axios.create({
-  baseURL: '/',
+  baseURL: Capacitor.isNativePlatform() ? 'https://vjet-academy.academy' : '/',
   timeout: 30000,
 })
 
