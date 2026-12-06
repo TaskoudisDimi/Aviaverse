@@ -96,8 +96,8 @@ jobs:
             cd '"${{ env.REMOTE_DIR }}"'
             tar xzf deploy-bundle.tar.gz
             rm -f deploy-bundle.tar.gz
-            docker compose -f docker-compose.prod.yml --env-file .env.prod build --no-cache frontend ai auth exam content
-            docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --force-recreate frontend ai auth exam content
+            docker compose -f docker-compose.prod.yml --env-file .env.prod build --no-cache frontend ai auth exam content gateway progress
+            docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --force-recreate frontend ai auth exam content gateway progress
           '
 
       - name: Run DB migrations
