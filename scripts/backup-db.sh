@@ -3,11 +3,11 @@
 # Dumps the production database, compresses it, and deletes backups older
 # than RETENTION_DAYS. Runs via cron on the server (see docs/deploy.md for
 # the crontab entry). The database is tiny (~28MB as of 2026-11), so even a
-# month of daily backups costs negligible disk space.
+# week of daily backups costs negligible disk space.
 set -euo pipefail
 
 BACKUP_DIR="/opt/aviaverse/backups"
-RETENTION_DAYS=30
+RETENTION_DAYS=7
 TIMESTAMP=$(date +%Y%m%d-%H%M%S)
 
 mkdir -p "$BACKUP_DIR"

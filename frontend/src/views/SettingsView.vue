@@ -173,19 +173,58 @@
       </div>
     </div>
 
+    <!-- Danger zone -->
+    <div class="bg-white border border-red-200 rounded-2xl p-6">
+      <h2 class="text-base font-semibold text-red-700 mb-1">Danger zone</h2>
+      <p class="text-sm text-slate-500 mb-4">
+        Permanently delete your account, study progress, exam history and AI chat history. This can't be undone.
+      </p>
+      <button @click="showDeleteModal = true"
+        class="text-sm font-medium text-red-600 hover:text-red-700 border border-red-200 hover:bg-red-50
+               px-4 py-2 rounded-xl transition-colors">
+        Delete account
+      </button>
+    </div>
+
+    <!-- Delete account modal -->
+    <Transition name="fade">
+      <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/40" @click="showDeleteModal = false" />
+        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+          <h3 class="text-base font-semibold text-slate-900 mb-2">Delete your account?</h3>
+          <p class="text-sm text-slate-500 mb-6">
+            This permanently deletes your exams, study progress and AI chat history, and cancels any active
+            subscription. This can't be undone.
+          </p>
+          <div v-if="deleteError" class="text-sm text-red-600 mb-4">{{ deleteError }}</div>
+          <div class="flex justify-end gap-3">
+            <button @click="showDeleteModal = false"
+              class="text-sm font-medium text-slate-500 hover:text-slate-700 px-4 py-2 rounded-xl">
+              Keep account
+            </button>
+            <button @click="confirmDeleteAccount" :disabled="deletingAccount"
+              class="text-sm font-medium bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white px-4 py-2 rounded-xl transition-colors">
+              {{ deletingAccount ? 'Deleting…' : 'Delete account' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
     <ReviewSection title="Rate VJet-Academy" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/lib/api'
 import ReviewSection from '@/components/ReviewSection.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
+const router = useRouter()
 
 const userInitial = computed(() => auth.user?.full_name?.[0]?.toUpperCase() ?? '?')
 const plan = computed(() => auth.user?.plan)
@@ -283,6 +322,23 @@ async function confirmCancelSubscription() {
     planError.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not cancel subscription.'
   } finally {
     canceling.value = false
+  }
+}
+
+const showDeleteModal = ref(false)
+const deletingAccount = ref(false)
+const deleteError = ref('')
+
+async function confirmDeleteAccount() {
+  deletingAccount.value = true
+  deleteError.value = ''
+  try {
+    await auth.deleteAccount()
+    router.push('/auth/login')
+  } catch (e: unknown) {
+    deleteError.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not delete account.'
+  } finally {
+    deletingAccount.value = false
   }
 }
 

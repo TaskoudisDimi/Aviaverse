@@ -64,6 +64,8 @@ func main() {
 		admin.PATCH("/knowledge-hub/:id", h.AdminUpdateKnowledgeHubPost)
 		admin.DELETE("/knowledge-hub/:id", h.AdminDeleteKnowledgeHubPost)
 		admin.POST("/knowledge-hub/upload-image", h.AdminUploadImage)
+		admin.GET("/reviews", h.AdminListReviews)
+		admin.PATCH("/reviews/:id", h.AdminUpdateReview)
 	}
 
 	port := os.Getenv("PORT")

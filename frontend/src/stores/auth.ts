@@ -82,6 +82,11 @@ export const useAuthStore = defineStore('auth', () => {
     return res.data.message
   }
 
+  async function deleteAccount() {
+    await api.delete('/api/v1/auth/me')
+    logout()
+  }
+
   function logout() {
     token.value = null
     user.value = null
@@ -118,5 +123,5 @@ export const useAuthStore = defineStore('auth', () => {
 
   watch(isAuthenticated, (authed) => { authed ? startPolling() : stopPolling() }, { immediate: true })
 
-  return { token, user, isAuthenticated, login, register, loginWithGoogle, logout, fetchMe, updateProfile, changePlan, startCheckout, cancelSubscription, ready }
+  return { token, user, isAuthenticated, login, register, loginWithGoogle, logout, fetchMe, updateProfile, changePlan, startCheckout, cancelSubscription, deleteAccount, ready }
 })

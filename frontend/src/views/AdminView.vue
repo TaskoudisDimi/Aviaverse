@@ -13,7 +13,7 @@
     </div>
 
     <div class="flex gap-1 border-b border-white/15">
-      <button v-for="t in ['users', 'transactions', 'organisations', 'questions', 'knowledge']" :key="t" @click="tab = t as typeof tab"
+      <button v-for="t in ['users', 'transactions', 'organisations', 'questions', 'knowledge', 'reviews']" :key="t" @click="tab = t as typeof tab"
         class="px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors capitalize"
         :class="tab === t ? 'border-aviation-400 text-aviation-300' : 'border-transparent text-slate-300 hover:text-white'">
         {{ t }}
@@ -269,6 +269,71 @@
           </table>
         </div>
         <p v-if="!orgsLoading && !organisations.length" class="text-center text-slate-400 text-sm py-10">No organisations yet — add one above.</p>
+      </div>
+    </template>
+
+    <!-- Reviews tab -->
+    <template v-else-if="tab === 'reviews'">
+      <div v-if="reviewsLoading" class="flex justify-center py-12"><Spinner /></div>
+      <div v-else class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-left text-xs text-slate-400 uppercase tracking-wide">
+                <th class="px-4 py-3 font-medium">Reviewer</th>
+                <th class="px-4 py-3 font-medium">Module</th>
+                <th class="px-4 py-3 font-medium">Rating</th>
+                <th class="px-4 py-3 font-medium">Comment</th>
+                <th class="px-4 py-3 font-medium">Date</th>
+                <th class="px-4 py-3 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in reviews" :key="r.id" class="border-b border-slate-100 last:border-0 align-top">
+                <template v-if="editingReviewId === r.id">
+                  <td class="px-4 py-3">
+                    <p class="font-medium text-slate-900">{{ r.user_name }}</p>
+                    <p class="text-slate-400 text-xs">{{ r.user_email }}</p>
+                  </td>
+                  <td class="px-4 py-3 text-slate-700">{{ r.module_title ?? 'Overall platform' }}</td>
+                  <td class="px-4 py-3">
+                    <select v-model.number="reviewEditForm.rating"
+                      class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm text-slate-900">
+                      <option v-for="n in [1, 2, 3, 4, 5]" :key="n" :value="n">{{ n }}</option>
+                    </select>
+                  </td>
+                  <td class="px-4 py-3">
+                    <textarea v-model="reviewEditForm.comment" rows="2"
+                      class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm text-slate-900"></textarea>
+                  </td>
+                  <td class="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{{ formatDateTime(r.created_at) }}</td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <div class="inline-flex gap-1.5">
+                      <AdminActionButton variant="primary" @click="saveReviewEdit(r)" :disabled="reviewEditSaving">
+                        {{ reviewEditSaving ? 'Saving…' : 'Save' }}
+                      </AdminActionButton>
+                      <AdminActionButton variant="ghost" @click="editingReviewId = null">Cancel</AdminActionButton>
+                    </div>
+                  </td>
+                </template>
+                <template v-else>
+                  <td class="px-4 py-3">
+                    <p class="font-medium text-slate-900">{{ r.user_name }}</p>
+                    <p class="text-slate-400 text-xs">{{ r.user_email }}</p>
+                  </td>
+                  <td class="px-4 py-3 text-slate-700">{{ r.module_title ?? 'Overall platform' }}</td>
+                  <td class="px-4 py-3 text-slate-700">{{ r.rating }} / 5</td>
+                  <td class="px-4 py-3 text-slate-700 max-w-xs">{{ r.comment ?? '—' }}</td>
+                  <td class="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{{ formatDateTime(r.created_at) }}</td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <AdminActionButton variant="edit" @click="startEditReview(r)">Edit</AdminActionButton>
+                  </td>
+                </template>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="!reviewsLoading && !reviews.length" class="text-center text-slate-400 text-sm py-10">No reviews yet.</p>
       </div>
     </template>
 
@@ -807,6 +872,17 @@ interface Organisation {
   accepted_count: number
 }
 
+interface Review {
+  id: number
+  user_name: string
+  user_email: string
+  module_id: number | null
+  module_title: string | null
+  rating: number
+  comment: string | null
+  created_at: string
+}
+
 interface OrgInvite {
   id: number
   email: string
@@ -818,7 +894,7 @@ interface OrgInvite {
   trial_expires_at: string | null
 }
 
-const tab = ref<'users' | 'transactions' | 'organisations' | 'questions' | 'knowledge'>('users')
+const tab = ref<'users' | 'transactions' | 'organisations' | 'questions' | 'knowledge' | 'reviews'>('users')
 
 const users = ref<AdminUser[]>([])
 const allPlans = ref<PlanListItem[]>([])
@@ -1003,7 +1079,50 @@ watch(tab, (t) => {
   if (t === 'transactions' && !transactions.value.length) loadTransactions()
   if (t === 'organisations' && !organisations.value.length) loadOrganisations()
   if (t === 'knowledge' && !knowledgePosts.value.length) loadPosts()
+  if (t === 'reviews' && !reviews.value.length) loadReviews()
 })
+
+// Reviews tab — platform-wide, for moderation.
+const reviews = ref<Review[]>([])
+const reviewsLoading = ref(false)
+const editingReviewId = ref<number | null>(null)
+const reviewEditForm = reactive({ rating: 5, comment: '' })
+const reviewEditSaving = ref(false)
+
+async function loadReviews() {
+  reviewsLoading.value = true
+  try {
+    const res = await api.get('/api/v1/content/admin/reviews')
+    reviews.value = res.data
+  } finally {
+    reviewsLoading.value = false
+  }
+}
+
+function startEditReview(r: Review) {
+  editingReviewId.value = r.id
+  reviewEditForm.rating = r.rating
+  reviewEditForm.comment = r.comment ?? ''
+  error.value = ''
+}
+
+async function saveReviewEdit(r: Review) {
+  reviewEditSaving.value = true
+  error.value = ''
+  try {
+    await api.patch(`/api/v1/content/admin/reviews/${r.id}`, {
+      rating: reviewEditForm.rating,
+      comment: reviewEditForm.comment,
+    })
+    editingReviewId.value = null
+    flashNotice('Review updated.')
+    await loadReviews()
+  } catch (e: unknown) {
+    error.value = (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Could not save changes.'
+  } finally {
+    reviewEditSaving.value = false
+  }
+}
 watch([txFrom, txTo], () => { if (tab.value === 'transactions') loadTransactions() })
 
 // Organisations tab — Part-147 school trials.

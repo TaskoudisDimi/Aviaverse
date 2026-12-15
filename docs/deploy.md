@@ -73,7 +73,7 @@ fallback and for disaster recovery:
 
 A cron job on the server runs `backup-db.sh` daily at 03:17 (server time):
 `pg_dump` → gzip → `/opt/aviaverse/backups/vyron-<timestamp>.sql.gz`, with
-anything older than 30 days deleted automatically. The database is small
+anything older than 7 days deleted automatically. The database is small
 (~28MB as of 2026-11, ~2MB compressed), so this costs negligible disk space.
 
 Check it's running: `ssh root@<host> "crontab -l"` and
