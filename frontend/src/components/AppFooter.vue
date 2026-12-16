@@ -12,6 +12,12 @@
         </a>
       </div>
     </div>
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-4 text-center sm:text-right">
+      <a href="https://task-code.com" target="_blank" rel="noopener"
+        class="text-[11px] text-slate-500 hover:text-slate-400 transition-colors">
+        Powered by task-code.com
+      </a>
+    </div>
   </footer>
 </template>
 
