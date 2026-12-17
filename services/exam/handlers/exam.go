@@ -121,6 +121,31 @@ func (h *Handler) weakSubjectIDs(ctx context.Context, userID string, moduleID in
 	return ids
 }
 
+// examBankSubjectID returns the id of this module's "Exam Question Bank"
+// subject, if one exists and actually has questions. Several modules were
+// migrated to a single grounded question bank per module (see the
+// *_exam_content.sql migrations) while their original per-subject questions
+// were left in place — only because real students had already answered some
+// of them, and exam_answers.question_id has no ON DELETE CASCADE, so
+// removing those rows would break historical results. Restricting exam
+// draws to the bank, when one exists, keeps those old ungrounded leftovers
+// out of *new* exams without touching history. Modules never migrated this
+// way (no bank subject yet, e.g. M16) fall back to drawing from every
+// subject, unchanged.
+func (h *Handler) examBankSubjectID(ctx context.Context, moduleID int) int {
+	var id int
+	err := h.db.QueryRowContext(ctx, `
+		SELECT s.id FROM easa_subjects s
+		WHERE s.module_id = $1 AND s.title = 'Exam Question Bank'
+		  AND EXISTS (SELECT 1 FROM questions q WHERE q.subject_id = s.id)`,
+		moduleID,
+	).Scan(&id)
+	if err != nil {
+		return 0
+	}
+	return id
+}
+
 // shouldLockModule reports whether this user's current plan locks them to
 // the first module they touch, as opposed to merely restricting which
 // modules are allowed. Both look like a restricted (non-nil)
@@ -224,15 +249,32 @@ func (h *Handler) StartExam(c *gin.Context) {
 		weakIDs = h.weakSubjectIDs(c.Request.Context(), userID, req.ModuleID)
 	}
 
-	rows, err := h.db.QueryContext(c.Request.Context(),
-		`SELECT q.id, q.text, q.options
-		 FROM questions q
-		 JOIN easa_subjects s ON s.id = q.subject_id
-		 WHERE s.module_id = $1 AND $2 = ANY(q.licence_types)
-		 ORDER BY (s.id = ANY($4)) DESC, RANDOM()
-		 LIMIT $3`,
-		req.ModuleID, req.LicenceType, limit, pq.Array(weakIDs),
-	)
+	var rows *sql.Rows
+	var err error
+	if bankID := h.examBankSubjectID(c.Request.Context(), req.ModuleID); bankID != 0 {
+		// This module has a grounded "Exam Question Bank" — draw only from
+		// it, not from the module's other (possibly still-ungrounded)
+		// subjects. No weak-subject bias here: the bank is one subject, so
+		// there's nothing to bias between.
+		rows, err = h.db.QueryContext(c.Request.Context(),
+			`SELECT q.id, q.text, q.options
+			 FROM questions q
+			 WHERE q.subject_id = $1 AND $2 = ANY(q.licence_types)
+			 ORDER BY RANDOM()
+			 LIMIT $3`,
+			bankID, req.LicenceType, limit,
+		)
+	} else {
+		rows, err = h.db.QueryContext(c.Request.Context(),
+			`SELECT q.id, q.text, q.options
+			 FROM questions q
+			 JOIN easa_subjects s ON s.id = q.subject_id
+			 WHERE s.module_id = $1 AND $2 = ANY(q.licence_types)
+			 ORDER BY (s.id = ANY($4)) DESC, RANDOM()
+			 LIMIT $3`,
+			req.ModuleID, req.LicenceType, limit, pq.Array(weakIDs),
+		)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
