@@ -20,6 +20,13 @@ stop() {
     while read -r pid; do kill "$pid" 2>/dev/null || true; done < "$PID_FILE"
     rm -f "$PID_FILE"
   fi
+  # Killing the recorded PIDs above only signals the backgrounded subshells,
+  # not the "go run" process (and its compiled binary child) running inside
+  # each one, so they're left running on their ports. Fall back to killing
+  # whatever's actually listening on the dev ports.
+  for port in 8080 8081 8082 8083 8084 8085; do
+    lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+  done
   docker compose stop postgres redis 2>/dev/null || true
   echo "✓ Stopped"
   exit 0
@@ -45,12 +52,12 @@ start_svc() {
   local name=$1 port=$2
   shift 2
   echo "→ Starting $name on :$port ..."
-  (cd "services/$name" && PORT=$port "$@" go run . > "/tmp/aviaverse-$name.log" 2>&1) &
+  (cd "services/$name" && PORT=$port env "$@" go run . > "/tmp/aviaverse-$name.log" 2>&1) &
   echo $! >> "$PID_FILE"
 }
 
 start_svc auth     8081 DATABASE_URL="$DB_URL" JWT_SECRET="$JWT_SECRET" JWT_EXPIRY=24h
-start_svc content  8082 DATABASE_URL="$DB_URL"
+start_svc content  8082 DATABASE_URL="$DB_URL" JWT_SECRET="$JWT_SECRET"
 start_svc ai       8083 GEMINI_API_KEY="$GEMINI_API_KEY"
 start_svc exam     8084 DATABASE_URL="$DB_URL" REDIS_URL=localhost:6379 JWT_SECRET="$JWT_SECRET"
 start_svc progress 8085 DATABASE_URL="$DB_URL" JWT_SECRET="$JWT_SECRET"
