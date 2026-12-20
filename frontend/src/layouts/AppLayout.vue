@@ -1,7 +1,10 @@
 <template>
   <div class="flex flex-col h-screen overflow-hidden bg-navy-900">
     <!-- Top navbar -->
-    <header class="relative z-20 flex-shrink-0 bg-navy-800 border-b border-white/10">
+    <!-- pt-[env(safe-area-inset-top)]: on iOS (Capacitor, viewport-fit=cover)
+         the webview draws edge-to-edge under the Dynamic Island/notch, so
+         without this the logo/nav sits directly behind it -->
+    <header class="relative z-20 flex-shrink-0 bg-navy-800 border-b border-white/10 pt-[env(safe-area-inset-top)]">
       <div class="flex items-center h-16 px-4 sm:px-6 gap-4">
         <RouterLink to="/" class="flex items-center gap-2 flex-shrink-0">
           <img src="/favicon.png" alt="" class="w-7 h-7 flex-shrink-0" />
@@ -161,7 +164,7 @@
       <div v-if="mobileOpen" class="fixed inset-0 z-50 lg:hidden">
         <div class="absolute inset-0 bg-black/40" @click="mobileOpen = false" />
         <aside class="absolute left-0 top-0 h-full w-64 bg-navy-800 flex flex-col">
-          <div class="flex items-center justify-between px-6 py-5 border-b border-white/10">
+          <div class="flex items-center justify-between px-6 pb-5 border-b border-white/10 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
             <RouterLink to="/" @click="mobileOpen = false" class="flex items-center gap-2">
               <img src="/favicon.png" alt="" class="w-6 h-6 flex-shrink-0" />
               <span class="font-bold text-white">VJet-Academy</span>

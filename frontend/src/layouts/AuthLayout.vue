@@ -1,5 +1,5 @@
 <template>
-  <div class="relative min-h-screen flex items-center justify-center bg-navy-900 p-4 overflow-hidden">
+  <div class="relative min-h-screen flex items-center justify-center bg-navy-900 px-4 overflow-hidden pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
     <svg class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1600 1000" aria-hidden="true">
       <defs>
         <linearGradient id="authBgBase" x1="0%" y1="0%" x2="100%" y2="100%">
