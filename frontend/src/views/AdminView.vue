@@ -374,7 +374,7 @@
                 class="text-aviation-600 hover:text-aviation-700 text-xs font-medium">+ Add option</button>
             </div>
 
-            <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Explanation (shown to you here, not yet to students)</label>
+            <label class="block text-xs text-slate-400 uppercase tracking-wide mb-1">Explanation (shown to students after they submit an exam)</label>
             <textarea v-model="questionEditForm.explanation" rows="3" placeholder="Why is the correct answer correct?"
               class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 mb-3 focus:outline-none focus:ring-2 focus:ring-aviation-500"></textarea>
 
