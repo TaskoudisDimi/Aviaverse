@@ -397,6 +397,7 @@ type answerDetail struct {
 	SelectedID   string         `json:"selected_id"`
 	CorrectID    string         `json:"correct_id"`
 	IsCorrect    bool           `json:"is_correct"`
+	Explanation  *string        `json:"explanation"`
 }
 
 // SubmitExam grades the submitted answers and stores results.
@@ -579,7 +580,7 @@ func (h *Handler) GetExamResult(c *gin.Context) {
 	}
 
 	rows, err := h.db.QueryContext(c.Request.Context(),
-		`SELECT ea.question_id, q.text, q.options, ea.selected_option_id, ea.is_correct
+		`SELECT ea.question_id, q.text, q.options, ea.selected_option_id, ea.is_correct, q.explanation
 		 FROM exam_answers ea
 		 JOIN questions q ON q.id = ea.question_id
 		 WHERE ea.exam_id=$1`, examID)
@@ -593,7 +594,7 @@ func (h *Handler) GetExamResult(c *gin.Context) {
 	for rows.Next() {
 		var d answerDetail
 		var optionsJSON []byte
-		if err := rows.Scan(&d.QuestionID, &d.QuestionText, &optionsJSON, &d.SelectedID, &d.IsCorrect); err != nil {
+		if err := rows.Scan(&d.QuestionID, &d.QuestionText, &optionsJSON, &d.SelectedID, &d.IsCorrect, &d.Explanation); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

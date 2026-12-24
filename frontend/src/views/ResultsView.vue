@@ -75,6 +75,10 @@
                   </div>
                   <p v-if="!d.selected_id" class="text-xs text-slate-400 italic mt-1">No answer selected</p>
                 </div>
+
+                <p v-if="d.explanation" class="mt-3 text-xs text-aviation-700 bg-aviation-50 border border-aviation-100 rounded-lg px-3 py-2">
+                  {{ d.explanation }}
+                </p>
               </div>
             </div>
           </div>
@@ -108,6 +112,7 @@ interface AnswerDetail {
   selected_id: string
   correct_id: string
   is_correct: boolean
+  explanation: string | null
 }
 
 interface ExamResult {
@@ -147,7 +152,8 @@ function reviewWithAI() {
     const chosen = d.options.find(o => o.id === d.selected_id)
     return `${i + 1}. ${d.question_text}\n` +
       `My answer: ${chosen?.text ?? '(no answer selected)'}\n` +
-      `Correct answer: ${correct?.text ?? '(unknown)'}`
+      `Correct answer: ${correct?.text ?? '(unknown)'}` +
+      (d.explanation ? `\nExplanation: ${d.explanation}` : '')
   }).join('\n\n')
 
   const omitted = wrong.length - Math.min(wrong.length, MAX_REVIEW_ITEMS)
